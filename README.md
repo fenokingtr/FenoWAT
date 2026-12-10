@@ -1,84 +1,99 @@
-# FenoWAT v2.0 — Modern Çapraz Platform Web Yönetim Merkezi
-
-**FenoWAT (Web Administration Tool)**, Windows, Linux ve macOS sistemlerini masaüstü veya mobil (Android/iOS PWA) tarayıcı üzerinden gerçek zamanlı izlemenizi ve güvenle yönetmenizi sağlayan modern, modüler bir uzaktan yönetim merkezidir.
-
-Node.js (Express 5 + Socket.io 4) katmanlı backend mimarisi ve React 19 + Vite + Tailwind CSS v4 ile geliştirilmiş rafine **Obsidian & Crimson** arayüzü ile sıfır native derleme gerektirmeden tek komutla çalışır.
-
----
-
-## Öne Çıkan Özellikler
-
-### Tasarım ve Kullanıcı Deneyimi
-- **Obsidian & Crimson Tasarım Sistemi**: Karanlık ve Aydınlık tema geçişi, yüksek kontrastlı tipografi (`Plus Jakarta Sans` + `JetBrains Mono`) ve sıfır görsel karmaşa.
-- **4 Değiştirilebilir Çalışma Düzeni** (tercih tarayıcıda saklanır):
-  1. **Uygulama Kabuğu (App Shell — Varsayılan)**: Masaüstünde daraltılabilir sol menü + canlı üst telemetri çubuğu, mobilde alt navigasyon (Bottom Nav) ve tüm modüller çekmecesi.
-  2. **Bento Panel (Bento Grid)**: Tüm modülleri tek sayfada hızlı atlama çubuğu ve tek tık odaklanma (expand) desteğiyle görüntüler.
-  3. **Üst Sekmeler (Top Tabs)**: Sol kenar çubuğu olmadan maksimum yatay çalışma alanı.
-  4. **Bölünmüş Çalışma Alanı (Split Workspace)**: Solda canlı telemetri + akıllı terminal sabit kalırken sağda diğer araçlar arasında geçiş.
-- **Çift Dil Desteği (TR / EN)**: Varsayılan Türkçe, üst çubuktan tek tıkla İngilizce geçişi.
-- **Hızlı Komut Paleti (`Ctrl+K`)**: Modüller, temalar, düzenler ve güvenlik modu arasında klavyeden anında geçiş.
-- **Tam PWA & Mobil Optimizasyon**: `manifest.json`, özel SVG uygulama ikonları, çevrimdışı durum ekranlı Service Worker, uygulama içi QR bağlantı paylaşım penceresi ve **Veri Tasarrufu (Low Bandwidth)** modu.
-
-### Güvenlik ve Erişim Kontrolü
-- **PIN / Parola + HMAC-SHA256 Oturumlar**: `.env` içinde sabit parola tanımlanabilir veya boş bırakıldığında her açılışta kriptografik 8 karakterli PIN otomatik üretilir.
-- **Tek Kullanımlık QR Oturum Token'ı**: Sunucu konsolundaki veya uygulama içindeki QR kod 5-15 dakikalık tek kullanımlık token içerir; telefonunuzla taradığınızda şifre yazmadan güvenle giriş yapılır ve token anında geçersiz kılınır.
-- **Salt Okunur (İzleme) vs Tam Yetki Modu**: Sunucu tarafında zorunlu kılınan güvenlik modu; Salt Okunur modda tüm komut çalıştırma, dosya yazma/silme, süreç sonlandırma ve güç işlemleri HTTP 403 / Socket engeliyle kilitlenir.
-- **Denetim Kayıtları (Audit Log) & Oturum Yönetimi**: Giriş denemeleri, komutlar, dosya işlemleri ve güvenlik değişiklikleri `data/audit.json` dosyasında kalıcı olarak kaydedilir, filtrelenebilir ve JSON olarak dışa aktarılabilir.
-- **Girdi Doğrulama & Korumalar**: Brute-force login hız sınırlaması, `Helmet` güvenlik başlıkları, `execFile` ile komut enjeksiyonu koruması, `FENOWAT_FILE_ROOT` ile dizin sınırı (path traversal koruması) ve yüksek riskli komutlar için çift onay.
-
-### Yönetim Modülleri
-1. **Genel Bakış (Overview)**: Canlı CPU/RAM/Ağ/Disk KPI kartları, mini sparkline grafikleri, disk doluluk durumu ve son denetim kayıtları.
-2. **Canlı Sistem Telemetrisi**: Duraklatılabilir gerçek zamanlı SVG zaman serisi grafikleri (CPU toplam + çekirdek bazlı, RAM & Swap, Ağ Rx/Tx, Disk Okuma/Yazma, CPU sıcaklığı), yenileme aralığı seçimi ve yapılandırılabilir uyarı eşikleri.
-3. **Sistem & Donanım Envanteri**: Genel, Donanım (Anakart, BIOS, GPU, Monitör, Batarya), Depolama, Ağ Arayüzleri ve Önbellek detayları.
-4. **Akıllı Streaming Terminal**: Sıfır native C++ derlemesiyle (`child_process.spawn`) çoklu sekme, kalıcı `cd` dizin takibi, ANSI renk desteği, çalışan komutu durdurma (`Ctrl+C`), komut geçmişi (`↑`/`↓`), kalıcı özel hızlı makrolar ve tehlikeli komut uyarı onayı.
-5. **Tam Özellikli Dosya Gezgini**: Tıklanabilir klasörler, breadcrumb yol çubuğu, arama/sıralama, sürükle-bırak çoklu dosya yükleme (Upload), tek tık indirme (Download), resim ve metin/kod önizleme, dahili metin düzenleyici, klasör oluşturma, yeniden adlandırma ve silme.
-6. **Ekran Görüntüsü & Canlı Önizleme**: Çoklu monitör seçimi, PNG/JPEG formatı, otomatik yenileme (canlı önizleme) modu, tam ekran yakınlaştırma ve indirme (grafik oturumu olmayan headless Linux sunucularda güvenli bilgilendirme).
-7. **Süreç Yöneticisi & Sistem Servisleri**: Aranabilir ve CPU/RAM/PID'e göre sıralanabilir süreç tablosu, onaylı tek tık süreç sonlandırma ve çapraz platform sistem servisleri listesi.
-8. **Ağ İzleme & Tanılama**: Yapılandırılmış yerel ağ cihazları (ARP), aktif bağlantılar ve açık portlar, interaktif Ping testi ve dahili TCP Port Tarayıcı.
-9. **Çapraz Platform Sistem Araçları**:
-   - **Sistem Günlükleri**: Linux (`journalctl`/syslog), Windows (Event Log) ve macOS (Unified Log) log görüntüleyici.
-   - **Ortam Değişkenleri**: Hassas anahtarları otomatik maskeleyen ve tek tıkla gösterebilen arama tablosu.
-   - **Güç & Oturum Kontrolleri**: Ekranı kilitle, uyku, yeniden başlat, kapat (çift yazılı onay korumalı).
-   - **Windows Registry Gezgini**: Windows sistemlerde yapılandırılmış kayıt defteri okuma ve hızlı kısayollar.
-10. **Pano (Clipboard) Eşitleme**: Telefon ile hedef bilgisayar arasında tek dokunuşla metin kopyalama/aktarma.
-11. **Zamanlanmış Görevler (Cron)**: Kalıcı Cron görevleri oluşturma, aktif/pasif yapma, anında çalıştırma ve çalıştırma geçmişini izleme.
-12. **Güvenlik & Denetim Logu**: Güvenlik modu geçişi, canlı uyarı eşikleri, aktif oturum sonlandırma ve denetim kaydı dışa aktarma.
+<div align="center">
+  <h1>FenoWAT <kbd>v2.0</kbd></h1>
+  <p><strong>Modern Cross-Platform Web Administration Center</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/Node.js-18+-111114?style=for-the-badge&labelColor=17171c&logo=nodedotjs&logoColor=e11d48" alt="Node.js 18+" />
+    <img src="https://img.shields.io/badge/React-19-111114?style=for-the-badge&labelColor=17171c&logo=react&logoColor=f4f4f6" alt="React 19" />
+    <img src="https://img.shields.io/badge/Express-5-111114?style=for-the-badge&labelColor=17171c&logo=express&logoColor=f4f4f6" alt="Express 5" />
+    <img src="https://img.shields.io/badge/Socket.io-4-111114?style=for-the-badge&labelColor=17171c&logo=socketdotio&logoColor=f4f4f6" alt="Socket.io 4" />
+    <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-111114?style=for-the-badge&labelColor=17171c&logo=tailwindcss&logoColor=f4f4f6" alt="Tailwind CSS v4" />
+    <a href="./LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-e11d48?style=for-the-badge&labelColor=111114" alt="License" />
+    </a>
+  </p>
+</div>
 
 ---
 
-## Proje Mimarisi
+**FenoWAT (Web Administration Tool)** is a modular, self-hosted remote administration center that lets you monitor and securely manage **Windows, Linux, and macOS** machines in real time from any desktop or mobile browser (including Android/iOS PWA).
+
+Built on a layered **Node.js (Express 5 + Socket.io 4)** backend and an **Obsidian & Crimson** frontend powered by **React 19 + Vite + Tailwind CSS v4**, FenoWAT runs with a single command and requires **zero native C++ compilation**.
+
+---
+
+## Highlights
+
+### Design & User Experience
+- **Obsidian & Crimson Design System**: Dark and Light theme switching, high-contrast typography (`Plus Jakarta Sans` + `JetBrains Mono`), and zero visual clutter.
+- **4 Switchable Workspace Layouts** (persisted in browser storage):
+  1. **App Shell (Default)**: Collapsible desktop sidebar + live top telemetry bar; mobile bottom navigation with full-module drawer.
+  2. **Bento Grid**: All modules on a single view with quick-jump navigation and one-click expand focus.
+  3. **Top Tabs**: Full horizontal workspace without a left sidebar.
+  4. **Split Workspace**: Live telemetry and smart terminal pinned on the left while switching tools on the right.
+- **Bilingual UI (TR / EN)**: Instant one-click language switch between Turkish and English.
+- **Quick Command Palette (`Ctrl+K`)**: Jump across modules, themes, layouts, and security modes from the keyboard.
+- **Full PWA & Mobile Optimization**: `manifest.json`, custom SVG app icons, offline-aware Service Worker, in-app QR link sharing modal, and **Low Bandwidth Mode**.
+
+### Security & Access Control
+- **PIN / Password + HMAC-SHA256 Sessions**: Configure a static password in `.env` or leave it blank to auto-generate a cryptographic 8-character PIN on every startup.
+- **One-Time QR Login Token**: Console and in-app QR codes carry a 5–15 minute single-use token — scan from your phone for instant passwordless sign-in, immediately invalidated upon use.
+- **Read-Only vs. Full Control Mode**: Enforced server-side; in Read-Only mode, all command execution, file mutations, process termination, and power actions are blocked with HTTP 403 / Socket guards.
+- **Persistent Audit Log & Session Control**: Login attempts, terminal commands, file actions, and security changes are recorded to `data/audit.json`, filterable in-app, and exportable as JSON.
+- **Hardened Input & Execution**: Login rate-limiting against brute-force attacks, `Helmet` security headers, `execFile` injection protection, `FENOWAT_FILE_ROOT` directory sandboxing (path traversal defense), and double confirmation for high-risk actions.
+
+### Administration Modules
+1. **Overview**: Live CPU/RAM/Network/Disk KPI cards, mini sparklines, disk usage breakdown, and recent audit events.
+2. **Live System Telemetry**: Pausable real-time SVG time-series charts (overall & per-core CPU, RAM & Swap, Network Rx/Tx, Disk Read/Write, CPU temperature), selectable refresh interval, and configurable alert thresholds.
+3. **System & Hardware Inventory**: General, Hardware (Motherboard, BIOS, GPU, Display, Battery), Storage, Network Interfaces, and Cache details.
+4. **Smart Streaming Terminal**: Zero-native-build (`child_process.spawn`) multi-tab terminal with persistent `cd` directory tracking, ANSI color rendering, running process interruption (`Ctrl+C`), command history (`↑`/`↓`), saved quick macros, and dangerous-command warnings.
+5. **Full-Featured File Explorer**: Breadcrumb navigation, search & sort, drag-and-drop multi-file upload, one-click download, image/text/code preview, built-in text editor, directory creation, rename, and delete.
+6. **Screenshot & Live Preview**: Multi-monitor selection, PNG/JPEG format, auto-refresh live preview, fullscreen zoom, and download (gracefully informs on headless Linux servers).
+7. **Process Manager & System Services**: Searchable process table sortable by CPU/RAM/PID with confirmed kill actions, plus cross-platform system services viewer.
+8. **Network Monitor & Diagnostics**: Local network device discovery (ARP), active connections and open ports, interactive Ping utility, and built-in TCP Port Scanner.
+9. **Cross-Platform System Tools**:
+   - **System Logs**: Linux (`journalctl`/syslog), Windows (Event Log), and macOS (Unified Log) viewer.
+   - **Environment Variables**: Searchable table with automatic masking for sensitive keys and one-click reveal.
+   - **Power & Session Controls**: Lock screen, sleep, restart, and shutdown (protected by double typed confirmation).
+   - **Windows Registry Explorer**: Structured registry reading and quick shortcuts on Windows hosts.
+10. **Clipboard Sync**: One-tap text copy/push between your phone and target machine.
+11. **Scheduled Tasks (Cron)**: Create persistent cron jobs, toggle active state, trigger on demand, and inspect run history.
+12. **Security & Audit Console**: Security mode toggle, live alert thresholds, active session revocation, and audit log export.
+
+---
+
+## Architecture
 
 ```text
 FenoWAT/
-├── server.js                     # Başlangıç noktası (ilk açılışta dist yoksa otomatik derler, QR + PIN basar)
-├── .env.example                  # Örnek ortam değişkenleri
-├── package.json                  # Script'ler: start, dev, build, test
-├── src/                          # Modüler Node.js Backend
-│   ├── app.js                    # Express + HTTP/HTTPS + Socket.io uygulama fabrikası
-│   ├── config/index.js           # .env yapılandırması ve otomatik PIN üretimi
-│   ├── store/jsonStore.js        # Atomik yerel JSON kalıcı depolama (data/)
-│   ├── security/                 # HMAC auth, tek kullanımlık QR, middleware, girdi doğrulayıcılar
+├── server.js                     # Entrypoint (auto-builds dist/ if missing, prints QR + PIN)
+├── .env.example                  # Sample environment configuration
+├── package.json                  # Scripts: start, dev, build, test
+├── src/                          # Modular Node.js Backend
+│   ├── app.js                    # Express + HTTP/HTTPS + Socket.io app factory
+│   ├── config/index.js           # .env loader & automatic PIN generator
+│   ├── store/jsonStore.js        # Atomic local JSON persistence (data/)
+│   ├── security/                 # HMAC auth, one-time QR, middleware, input validators
 │   ├── services/                 # system, process, file, terminal, screenshot, network, tools, clipboard, scheduler
-│   ├── routes/api.js             # Tüm korumalı REST API uç noktaları
-│   └── sockets/index.js          # Kimlik doğrulamalı canlı telemetri ve streaming terminal
+│   ├── routes/api.js             # Protected REST API endpoints
+│   └── sockets/index.js          # Authenticated live telemetry & streaming terminal
 ├── client/                       # React 19 + Vite + Tailwind CSS v4 Frontend
-│   ├── public/                   # PWA manifest.json, sw.js, SVG ikonlar
+│   ├── public/                   # PWA manifest.json, sw.js, SVG icons
 │   └── src/
-│       ├── i18n/                 # TR / EN çeviri sözlüğü
-│       ├── context/              # AppContext ve SocketContext
-│       └── components/           # Login, 4 Layout, UI bileşenleri ve 12 Yönetim Modülü
-└── tests/                        # Otomatik birim & entegrasyon testleri (node --test)
+│       ├── i18n/                 # TR / EN localization dictionaries
+│       ├── context/              # AppContext & SocketContext
+│       └── components/           # Login, 4 Layouts, UI primitives & 12 Admin Modules
+└── tests/                        # Unit & integration tests (node --test)
 ```
 
 ---
 
-## Kurulum ve Çalıştırma
+## Quick Start
 
-### Gereksinimler
-- **Node.js v18+** (v20 / v22 önerilir)
+### Prerequisites
+- **Node.js v18+** (v20 or v22 recommended)
 - **npm**
 
-### Hızlı Başlangıç
+### Install & Run
 ```bash
 git clone https://github.com/fenokingtr/FenoWAT.git
 cd FenoWAT
@@ -86,42 +101,48 @@ npm install
 npm start
 ```
 
-> `npm start` çalıştırıldığında `dist/` derlemesi yoksa otomatik olarak frontend'i derler, ardından sunucuyu başlatır ve konsolda **Erişim PIN'i**, **LAN adresleri** ve **Android tek tık giriş QR kodunu** görüntüler.
+> On first launch, `npm start` automatically builds the React frontend if `dist/` is missing, starts the server, and prints your **Access PIN**, **LAN URLs**, and **one-tap mobile QR code** in the terminal.
 
-### Geliştirme Modu (Backend + Vite HMR)
+### Development Mode (Backend + Vite HMR)
 ```bash
 npm run dev
 ```
 
-### Üretim Derlemesi & Testler
+### Production Build & Tests
 ```bash
-npm run build   # Frontend üretim derlemesi (dist/)
-npm test        # 14 güvenlik, kalıcı depolama ve API/Socket.io entegrasyon testi
+npm run build   # Build production frontend bundle (dist/)
+npm test        # Run security, persistence, and API/Socket.io integration tests
 ```
 
 ---
 
-## Yapılandırma (`.env`)
+## Configuration (`.env`)
 
-`.env.example` dosyasını `.env` olarak kopyalayıp özelleştirebilirsiniz:
+Copy `.env.example` to `.env` to customize settings:
 
-| Değişken | Varsayılan | Açıklama |
-| --- | --- | --- |
-| `PORT` | `3000` | Sunucu portu |
-| `HOST` | `0.0.0.0` | Dinlenecek ağ arayüzü |
-| `FENOWAT_PASSWORD` | *(otomatik PIN)* | Sabit erişim parolası/PIN |
-| `FENOWAT_SESSION_SECRET` | *(rastgele)* | HMAC-SHA256 oturum imzalama anahtarı |
-| `FENOWAT_READONLY` | `false` | `true` ise sunucu Salt Okunur modda başlar |
-| `FENOWAT_FILE_ROOT` | *(boş)* | Belirtilirse Dosya Gezgini ve Terminal bu dizinle sınırlandırılır |
-| `FENOWAT_MAX_UPLOAD_MB` | `50` | Maksimum dosya yükleme boyutu (MB) |
-| `HTTPS_CERT` / `HTTPS_KEY` | *(boş)* | İsteğe bağlı TLS/HTTPS sertifika dosya yolları |
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `PORT` | `3000` | Server listening port |
+| `HOST` | `0.0.0.0` | Network interface to bind |
+| `FENOWAT_PASSWORD` | *(auto PIN)* | Static access password or PIN |
+| `FENOWAT_SESSION_SECRET` | *(random)* | HMAC-SHA256 session signing key |
+| `FENOWAT_READONLY` | `false` | Start server in Read-Only monitoring mode when `true` |
+| `FENOWAT_FILE_ROOT` | *(none)* | Restrict File Explorer and Terminal to a specific root path |
+| `FENOWAT_MAX_UPLOAD_MB` | `50` | Maximum file upload size in MB |
+| `HTTPS_CERT` / `HTTPS_KEY` | *(none)* | Optional TLS/HTTPS certificate file paths |
 
 ---
 
-## Sorumluluk Reddi
+## Disclaimer
 
-Bu yazılım yalnızca kendi sistemlerinizi veya açık yetkiniz bulunan sistemleri yönetmek ve eğitim amaçlı kullanım içindir. Yetkisiz sistemlere karşı kullanımı yasadışıdır.
+This software is intended solely for managing your own systems or systems for which you have explicit authorization, as well as educational purposes. Unauthorized use against third-party systems is illegal.
 
-## Lisans
+## License
 
-[ISC / LICENSE](./LICENSE)
+MIT License — see [LICENSE](./LICENSE) for details.
+
+---
+
+<div align="center">
+  <sub>Built by <a href="https://github.com/fenokingtr"><strong>Bedrettin Kökcü (FenoKingTR)</strong></a> · <a href="https://fenokingtr.xyz">fenokingtr.xyz</a></sub>
+</div>
